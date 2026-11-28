@@ -1,0 +1,119 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ATS Dashboard | ResumeAI</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        .chart-card {
+            background: white;
+            padding: 25px;
+            margin-top: 25px;
+            border-radius: 12px;
+        }
+
+        .chart-row {
+            margin: 20px 0;
+        }
+
+        .chart-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .bar-background {
+            background: aliceblue;
+            height: 22px;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .bar {
+            background: steelblue;
+            height: 22px;
+            border-radius: 10px;
+        }
+
+        .stat-number {
+            font-size: 32px;
+            color: midnightblue;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="navbar">
+        <h2>ResumeAI</h2>
+        <a href="/">Screen Resume</a>
+        <a href="/candidates">Candidate History</a>
+    </div>
+
+    <div class="container">
+
+        <div class="heading">
+            <h1>ATS Dashboard</h1>
+            <p>Recruitment statistics and candidate performance</p>
+        </div>
+
+        <div class="card">
+            <h2>Total Candidates Screened</h2>
+            <h1 class="stat-number">{{ total }}</h1>
+        </div>
+
+        <div class="card">
+            <h2>Average Matching Score</h2>
+            <h1 class="stat-number">
+                {{ average|round(2) if average is not none else 0 }}%
+            </h1>
+        </div>
+
+        <div class="card">
+            <h2>Highest Matching Score</h2>
+            <h1 class="stat-number">
+                {{ highest if highest is not none else 0 }}%
+            </h1>
+        </div>
+
+        <div class="chart-card">
+            <h2>Top 5 Candidates Performance</h2>
+            <p>Comparison based on resume matching scores</p>
+
+            {% if top_candidates %}
+
+                {% for candidate in top_candidates %}
+
+                <div class="chart-row">
+
+                    <div class="chart-label">
+                        <strong>{{ loop.index }}. {{ candidate[0] }}</strong>
+                        <strong>{{ candidate[1] }}%</strong>
+                    </div>
+
+                    <div class="bar-background">
+                        <div class="bar"
+                             style="width: {{ candidate[1] }}%;">
+                        </div>
+                    </div>
+
+                </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p>No candidates available yet.</p>
+
+            {% endif %}
+        </div>
+
+    </div>
+
+    <div class="footer">
+        <p>ResumeAI | ATS Dashboard</p>
+    </div>
+
+</body>
+</html>

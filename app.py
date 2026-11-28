@@ -226,6 +226,43 @@ def home():
         candidate_email=candidate_email,
         candidate_phone=candidate_phone
     )
+    
+# ATS Dashboard
+@app.route("/dashboard")
+def dashboard():
+
+    conn = sqlite3.connect("resumes.db")
+    cursor = conn.cursor()
+
+    # Get candidate statistics
+    cursor.execute("""
+        SELECT COUNT(*), AVG(match_percentage),
+               MAX(match_percentage)
+        FROM screening_results
+    """)
+
+    total, average, highest = cursor.fetchone()
+
+    # Get top 5 candidates
+    cursor.execute("""
+        SELECT candidate_name, match_percentage,
+               candidate_email
+        FROM screening_results
+        ORDER BY match_percentage DESC
+        LIMIT 5
+    """)
+
+    top_candidates = cursor.fetchall()
+
+    conn.close()
+
+    return render_template(
+        "dashboard.html",
+        total=total,
+        average=average,
+        highest=highest,
+        top_candidates=top_candidates
+    )
 
 
 # Display all screened candidates
