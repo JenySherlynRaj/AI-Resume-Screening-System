@@ -8,8 +8,9 @@
 <body>
 
     <h1>AI-Based Resume Screening System</h1>
+
     <p>
-    <a href="/candidates">View All Screened Candidates</a>
+        <a href="/candidates">View All Screened Candidates</a>
     </p>
 
     <p>Upload your resume and enter the job description.</p>
@@ -19,6 +20,11 @@
     {% endif %}
 
     <form method="POST" enctype="multipart/form-data">
+
+        <label>Candidate Name:</label>
+        <input type="text" name="candidate_name" required>
+
+        <br><br>
 
         <label>Upload Resume (PDF):</label>
         <input type="file" name="resume" accept=".pdf" required>
@@ -75,4 +81,5 @@
 
 </body>
 </html>
+
 

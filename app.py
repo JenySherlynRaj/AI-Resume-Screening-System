@@ -120,7 +120,7 @@ def home():
                 message = "Resume screened successfully!"
 
                 # Extract candidate name
-                candidate_name = resume_text.split("\n")[0].strip()
+                candidate_name = request.form["candidate_name"].strip()
 
                 # Save result in SQLite database
                 conn = sqlite3.connect("resumes.db")
