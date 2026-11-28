@@ -36,6 +36,24 @@ def init_db():
         )
     """)
 
+    # Check existing database columns
+    cursor.execute("PRAGMA table_info(screening_results)")
+    columns = [column[1] for column in cursor.fetchall()]
+
+    # Add email column if it does not exist
+    if "candidate_email" not in columns:
+        cursor.execute("""
+            ALTER TABLE screening_results
+            ADD COLUMN candidate_email TEXT
+        """)
+
+    # Add phone column if it does not exist
+    if "candidate_phone" not in columns:
+        cursor.execute("""
+            ALTER TABLE screening_results
+            ADD COLUMN candidate_phone TEXT
+        """)
+
     conn.commit()
     conn.close()
 
@@ -141,7 +159,7 @@ def home():
                     2
                 )
 
-                # Save result in SQLite database
+                # Connect to database
                 conn = sqlite3.connect("resumes.db")
                 cursor = conn.cursor()
 
@@ -162,6 +180,7 @@ def home():
 
                 else:
 
+                    # Save candidate details in database
                     cursor.execute("""
                         INSERT INTO screening_results (
                             candidate_name,
@@ -169,16 +188,20 @@ def home():
                             job_description,
                             match_percentage,
                             matched_skills,
-                            missing_skills
+                            missing_skills,
+                            candidate_email,
+                            candidate_phone
                         )
-                        VALUES (?, ?, ?, ?, ?, ?)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                     """, (
                         candidate_name,
                         filename,
                         job_description,
                         match_percentage,
                         ", ".join(matched_skills),
-                        ", ".join(missing_skills)
+                        ", ".join(missing_skills),
+                        candidate_email,
+                        candidate_phone
                     ))
 
                     conn.commit()
@@ -215,7 +238,8 @@ def view_candidates():
     cursor.execute("""
         SELECT id, candidate_name, resume_filename,
                match_percentage, matched_skills,
-               missing_skills, created_at
+               missing_skills, created_at,
+               candidate_email, candidate_phone
         FROM screening_results
         ORDER BY match_percentage DESC, id DESC
     """)
@@ -235,6 +259,3 @@ if __name__ == "__main__":
 
     init_db()
     app.run(debug=True)
-
-
-

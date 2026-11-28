@@ -3,19 +3,15 @@
 <html>
 <head>
     <title>Candidate History | ResumeAI</title>
-
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-
 <body>
 
-    <!-- Navigation Bar -->
     <div class="navbar">
         <h2>ResumeAI</h2>
         <a href="/">Screen New Resume</a>
     </div>
 
-    <!-- Main Content -->
     <div class="container">
 
         <div class="heading">
@@ -30,11 +26,12 @@
                 <div class="table-wrapper">
 
                     <table>
-
                         <tr>
                             <th>Rank</th>
                             <th>ID</th>
                             <th>Candidate Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
                             <th>Resume Filename</th>
                             <th>Match Percentage</th>
                             <th>Matched Skills</th>
@@ -48,6 +45,8 @@
                             <td>{{ loop.index }}</td>
                             <td>{{ candidate[0] }}</td>
                             <td>{{ candidate[1] }}</td>
+                            <td>{{ candidate[7] or "Not available" }}</td>
+                            <td>{{ candidate[8] or "Not available" }}</td>
                             <td>{{ candidate[2] }}</td>
                             <td>{{ candidate[3] }}%</td>
                             <td>{{ candidate[4] }}</td>
@@ -71,7 +70,6 @@
 
     </div>
 
-    <!-- Footer -->
     <div class="footer">
         <p>AI-Based Resume Screening System | Built using Python and Flask</p>
     </div>
