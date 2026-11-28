@@ -58,11 +58,14 @@ def home():
     matched_skills = []
     missing_skills = []
     match_percentage = 0
+    candidate_email = ""
+    candidate_phone = ""
 
     if request.method == "POST":
 
         resume = request.files["resume"]
         job_description = request.form["job_description"]
+        candidate_name = request.form["candidate_name"].strip()
 
         if resume and resume.filename.lower().endswith(".pdf"):
 
@@ -84,6 +87,27 @@ def home():
             # Convert text to lowercase
             resume_lower = resume_text.lower()
             job_lower = job_description.lower()
+
+            # Extract email address
+            email_match = re.search(
+                r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}',
+                resume_text
+            )
+
+            candidate_email = (
+                email_match.group() if email_match else "Not found"
+            )
+
+            # Extract phone number
+            phone_match = re.search(
+                r'(?<!\w)(?:\+\d{1,3}[\s.-]?)?(?:\d[\s.-]?){10}(?!\w)',
+                resume_text
+            )
+
+            candidate_phone = (
+                phone_match.group().strip()
+                if phone_match else "Not found"
+            )
 
             # Find required skills in job description
             required_skills = [
@@ -117,35 +141,50 @@ def home():
                     2
                 )
 
-                message = "Resume screened successfully!"
-
-                # Extract candidate name
-                candidate_name = request.form["candidate_name"].strip()
-
                 # Save result in SQLite database
                 conn = sqlite3.connect("resumes.db")
                 cursor = conn.cursor()
 
+                # Check for an existing candidate and resume
                 cursor.execute("""
-                    INSERT INTO screening_results (
+                    SELECT id FROM screening_results
+                    WHERE LOWER(candidate_name) = LOWER(?)
+                    AND resume_filename = ?
+                """, (candidate_name, filename))
+
+                existing_record = cursor.fetchone()
+
+                if existing_record:
+
+                    message = (
+                        "This candidate's resume has already been screened."
+                    )
+
+                else:
+
+                    cursor.execute("""
+                        INSERT INTO screening_results (
+                            candidate_name,
+                            resume_filename,
+                            job_description,
+                            match_percentage,
+                            matched_skills,
+                            missing_skills
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?)
+                    """, (
                         candidate_name,
-                        resume_filename,
+                        filename,
                         job_description,
                         match_percentage,
-                        matched_skills,
-                        missing_skills
-                    )
-                    VALUES (?, ?, ?, ?, ?, ?)
-                """, (
-                    candidate_name,
-                    filename,
-                    job_description,
-                    match_percentage,
-                    ", ".join(matched_skills),
-                    ", ".join(missing_skills)
-                ))
+                        ", ".join(matched_skills),
+                        ", ".join(missing_skills)
+                    ))
 
-                conn.commit()
+                    conn.commit()
+
+                    message = "Resume screened successfully!"
+
                 conn.close()
 
             else:
@@ -160,7 +199,9 @@ def home():
         resume_text=resume_text,
         matched_skills=matched_skills,
         missing_skills=missing_skills,
-        match_percentage=match_percentage
+        match_percentage=match_percentage,
+        candidate_email=candidate_email,
+        candidate_phone=candidate_phone
     )
 
 
@@ -176,7 +217,7 @@ def view_candidates():
                match_percentage, matched_skills,
                missing_skills, created_at
         FROM screening_results
-        ORDER BY id DESC
+        ORDER BY match_percentage DESC, id DESC
     """)
 
     candidates = cursor.fetchall()
@@ -194,5 +235,6 @@ if __name__ == "__main__":
 
     init_db()
     app.run(debug=True)
+
 
 

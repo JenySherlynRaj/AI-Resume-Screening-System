@@ -1,0 +1,152 @@
+
+/* General page styling */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: aliceblue;
+    color: darkslategray;
+}
+
+/* Navigation bar */
+.navbar {
+    background-color: midnightblue;
+    color: white;
+    padding: 20px 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.navbar h2 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.navbar a {
+    color: white;
+    text-decoration: none;
+    margin-left: 20px;
+    font-weight: bold;
+}
+
+/* Main content */
+.container {
+    max-width: 950px;
+    margin: 40px auto;
+    padding: 0 20px;
+}
+
+.heading {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.heading h1 {
+    color: midnightblue;
+    margin-bottom: 10px;
+}
+
+/* Cards */
+.card {
+    background-color: white;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px lightgray;
+    margin-bottom: 25px;
+}
+
+/* Form elements */
+label {
+    display: block;
+    margin: 15px 0 8px;
+    font-weight: bold;
+}
+
+input[type="text"],
+input[type="file"],
+textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid lightsteelblue;
+    border-radius: 7px;
+    font-size: 15px;
+}
+
+textarea {
+    resize: vertical;
+}
+
+/* Buttons */
+button {
+    background-color: steelblue;
+    color: white;
+    border: none;
+    padding: 13px 22px;
+    border-radius: 7px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 18px;
+}
+
+button:hover {
+    background-color: midnightblue;
+}
+
+/* Results */
+.result {
+    border-left: 5px solid steelblue;
+}
+
+.match {
+    color: seagreen;
+    font-weight: bold;
+}
+
+.missing {
+    color: firebrick;
+    font-weight: bold;
+}
+
+.success {
+    color: seagreen;
+    font-weight: bold;
+}
+
+/* Candidate table */
+.table-wrapper {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background-color: white;
+}
+
+th {
+    background-color: midnightblue;
+    color: white;
+}
+
+th, td {
+    padding: 13px;
+    border: 1px solid lightgray;
+    text-align: left;
+}
+
+tr:nth-child(even) {
+    background-color: aliceblue;
+}
+
+/* Footer */
+.footer {
+    text-align: center;
+    padding: 20px;
+    color: slategray;
+    font-size: 13px;
+}

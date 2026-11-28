@@ -2,50 +2,79 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Screened Candidates</title>
+    <title>Candidate History | ResumeAI</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 
 <body>
 
-    <h1>Screened Candidates</h1>
+    <!-- Navigation Bar -->
+    <div class="navbar">
+        <h2>ResumeAI</h2>
+        <a href="/">Screen New Resume</a>
+    </div>
 
-    <a href="/">Back to Resume Screening</a>
+    <!-- Main Content -->
+    <div class="container">
 
-    {% if candidates %}
+        <div class="heading">
+            <h1>Screened Candidates</h1>
+            <p>View candidate screening history and rankings.</p>
+        </div>
 
-    <table border="1" cellpadding="10">
+        <div class="card">
 
-        <tr>
-            <th>ID</th>
-            <th>Candidate Name</th>
-            <th>Resume Filename</th>
-            <th>Match Percentage</th>
-            <th>Matched Skills</th>
-            <th>Missing Skills</th>
-            <th>Date</th>
-        </tr>
+            {% if candidates %}
 
-        {% for candidate in candidates %}
+                <div class="table-wrapper">
 
-        <tr>
-            <td>{{ candidate[0] }}</td>
-            <td>{{ candidate[1] }}</td>
-            <td>{{ candidate[2] }}</td>
-            <td>{{ candidate[3] }}%</td>
-            <td>{{ candidate[4] }}</td>
-            <td>{{ candidate[5] }}</td>
-            <td>{{ candidate[6] }}</td>
-        </tr>
+                    <table>
 
-        {% endfor %}
+                        <tr>
+                            <th>Rank</th>
+                            <th>ID</th>
+                            <th>Candidate Name</th>
+                            <th>Resume Filename</th>
+                            <th>Match Percentage</th>
+                            <th>Matched Skills</th>
+                            <th>Missing Skills</th>
+                            <th>Date</th>
+                        </tr>
 
-    </table>
+                        {% for candidate in candidates %}
 
-    {% else %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ candidate[0] }}</td>
+                            <td>{{ candidate[1] }}</td>
+                            <td>{{ candidate[2] }}</td>
+                            <td>{{ candidate[3] }}%</td>
+                            <td>{{ candidate[4] }}</td>
+                            <td>{{ candidate[5] }}</td>
+                            <td>{{ candidate[6] }}</td>
+                        </tr>
 
-    <p>No candidates found.</p>
+                        {% endfor %}
 
-    {% endif %}
+                    </table>
+
+                </div>
+
+            {% else %}
+
+                <p>No candidates have been screened yet.</p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+        <p>AI-Based Resume Screening System | Built using Python and Flask</p>
+    </div>
 
 </body>
 </html>
