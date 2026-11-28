@@ -1,0 +1,37 @@
+
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Resume Screening System</title>
+</head>
+
+<body>
+
+    {% if message %}
+    <p>{{ message }}</p>
+    {% endif %}
+
+    <h1>AI-Based Resume Screening System</h1>
+
+    <p>Upload your resume and enter the job description.</p>
+
+    <form method="POST" enctype="multipart/form-data">
+
+        <label>Upload Resume (PDF):</label>
+        <input type="file" name="resume" accept=".pdf" required>
+
+        <br><br>
+
+        <label>Enter Job Description:</label>
+        <br>
+        <textarea name="job_description" rows="8" cols="50" required></textarea>
+
+        <br><br>
+
+        <button type="submit">Screen Resume</button>
+
+    </form>
+
+</body>
+</html>
