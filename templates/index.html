@@ -1,5 +1,4 @@
 
-
 <!DOCTYPE html>
 <html>
 <head>
@@ -8,13 +7,13 @@
 
 <body>
 
-    {% if message %}
-    <p>{{ message }}</p>
-    {% endif %}
-
     <h1>AI-Based Resume Screening System</h1>
 
     <p>Upload your resume and enter the job description.</p>
+
+    {% if message %}
+        <h3>{{ message }}</h3>
+    {% endif %}
 
     <form method="POST" enctype="multipart/form-data">
 
@@ -25,6 +24,7 @@
 
         <label>Enter Job Description:</label>
         <br>
+
         <textarea name="job_description" rows="8" cols="50" required></textarea>
 
         <br><br>
@@ -33,5 +33,43 @@
 
     </form>
 
+    {% if resume_text %}
+        <h2>Extracted Resume Text:</h2>
+        <pre>{{ resume_text }}</pre>
+    {% endif %}
+
+    {% if matched_skills or missing_skills %}
+
+        <h2>Resume Screening Results</h2>
+
+        <h3>Matching Percentage: {{ match_percentage }}%</h3>
+
+        <h3>Matched Skills:</h3>
+
+        {% if matched_skills %}
+            <ul>
+                {% for skill in matched_skills %}
+                    <li>{{ skill }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>No matching skills found.</p>
+        {% endif %}
+
+        <h3>Missing Skills:</h3>
+
+        {% if missing_skills %}
+            <ul>
+                {% for skill in missing_skills %}
+                    <li>{{ skill }}</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>No missing skills!</p>
+        {% endif %}
+
+    {% endif %}
+
 </body>
 </html>
+
