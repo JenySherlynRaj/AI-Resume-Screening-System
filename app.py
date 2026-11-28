@@ -1,16 +1,44 @@
 
+import sqlite3
 import os
 import re
+
 from PyPDF2 import PdfReader
 from flask import Flask, render_template, request
 from werkzeug.utils import secure_filename
 
+
 app = Flask(__name__)
 
+# Create uploads folder
 UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
+
+# Create database and table
+def init_db():
+
+    conn = sqlite3.connect("resumes.db")
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS screening_results (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            candidate_name TEXT,
+            resume_filename TEXT,
+            job_description TEXT,
+            match_percentage REAL,
+            matched_skills TEXT,
+            missing_skills TEXT,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
 
 # Skills our system can recognize
 skills = [
@@ -21,6 +49,7 @@ skills = [
 ]
 
 
+# Homepage and resume screening
 @app.route("/", methods=["GET", "POST"])
 def home():
 
@@ -38,31 +67,43 @@ def home():
         if resume and resume.filename.lower().endswith(".pdf"):
 
             filename = secure_filename(resume.filename)
-            file_path = os.path.join(app.config["UPLOAD_FOLDER"], filename)
+
+            file_path = os.path.join(
+                app.config["UPLOAD_FOLDER"],
+                filename
+            )
+
             resume.save(file_path)
 
+            # Extract text from PDF
             reader = PdfReader(file_path)
 
             for page in reader.pages:
                 resume_text += page.extract_text() or ""
 
-            # Convert both texts to lowercase
+            # Convert text to lowercase
             resume_lower = resume_text.lower()
             job_lower = job_description.lower()
 
-            # Find skills required in the job description
+            # Find required skills in job description
             required_skills = [
                 skill for skill in skills
-                if re.search(r"(?<!\w)" + re.escape(skill) + r"(?!\w)", job_lower)
+                if re.search(
+                    r"(?<!\w)" + re.escape(skill) + r"(?!\w)",
+                    job_lower
+                )
             ]
 
-            # Find which required skills are present in the resume
+            # Find skills present in resume
             matched_skills = [
                 skill for skill in required_skills
-                if re.search(r"(?<!\w)" + re.escape(skill) + r"(?!\w)", resume_lower)
+                if re.search(
+                    r"(?<!\w)" + re.escape(skill) + r"(?!\w)",
+                    resume_lower
+                )
             ]
 
-            # Find skills that are missing
+            # Find skills missing from resume
             missing_skills = [
                 skill for skill in required_skills
                 if skill not in matched_skills
@@ -70,10 +111,43 @@ def home():
 
             # Calculate matching percentage
             if required_skills:
+
                 match_percentage = round(
-                    (len(matched_skills) / len(required_skills)) * 100, 2
+                    (len(matched_skills) / len(required_skills)) * 100,
+                    2
                 )
+
                 message = "Resume screened successfully!"
+
+                # Extract candidate name
+                candidate_name = resume_text.split("\n")[0].strip()
+
+                # Save result in SQLite database
+                conn = sqlite3.connect("resumes.db")
+                cursor = conn.cursor()
+
+                cursor.execute("""
+                    INSERT INTO screening_results (
+                        candidate_name,
+                        resume_filename,
+                        job_description,
+                        match_percentage,
+                        matched_skills,
+                        missing_skills
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?)
+                """, (
+                    candidate_name,
+                    filename,
+                    job_description,
+                    match_percentage,
+                    ", ".join(matched_skills),
+                    ", ".join(missing_skills)
+                ))
+
+                conn.commit()
+                conn.close()
+
             else:
                 message = "No recognized skills found in the job description."
 
@@ -90,6 +164,35 @@ def home():
     )
 
 
+# Display all screened candidates
+@app.route("/candidates")
+def view_candidates():
+
+    conn = sqlite3.connect("resumes.db")
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT id, candidate_name, resume_filename,
+               match_percentage, matched_skills,
+               missing_skills, created_at
+        FROM screening_results
+        ORDER BY id DESC
+    """)
+
+    candidates = cursor.fetchall()
+
+    conn.close()
+
+    return render_template(
+        "candidates.html",
+        candidates=candidates
+    )
+
+
+# Start the application
 if __name__ == "__main__":
+
+    init_db()
     app.run(debug=True)
+
 

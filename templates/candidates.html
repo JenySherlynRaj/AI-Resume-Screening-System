@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Screened Candidates</title>
+</head>
+
+<body>
+
+    <h1>Screened Candidates</h1>
+
+    <a href="/">Back to Resume Screening</a>
+
+    {% if candidates %}
+
+    <table border="1" cellpadding="10">
+
+        <tr>
+            <th>ID</th>
+            <th>Candidate Name</th>
+            <th>Resume Filename</th>
+            <th>Match Percentage</th>
+            <th>Matched Skills</th>
+            <th>Missing Skills</th>
+            <th>Date</th>
+        </tr>
+
+        {% for candidate in candidates %}
+
+        <tr>
+            <td>{{ candidate[0] }}</td>
+            <td>{{ candidate[1] }}</td>
+            <td>{{ candidate[2] }}</td>
+            <td>{{ candidate[3] }}%</td>
+            <td>{{ candidate[4] }}</td>
+            <td>{{ candidate[5] }}</td>
+            <td>{{ candidate[6] }}</td>
+        </tr>
+
+        {% endfor %}
+
+    </table>
+
+    {% else %}
+
+    <p>No candidates found.</p>
+
+    {% endif %}
+
+</body>
+</html>
