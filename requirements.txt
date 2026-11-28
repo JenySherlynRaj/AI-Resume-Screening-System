@@ -1,6 +1,2 @@
 Flask
-PyMuPDF
-python-docx
-scikit-learn
-pandas
 PyPDF2
