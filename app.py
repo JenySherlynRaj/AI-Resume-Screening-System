@@ -1,28 +1,38 @@
+
 import csv
 import io
-from flask import Response
-import sqlite3
 import os
 import re
+import sqlite3
+import uuid
 
 from PyPDF2 import PdfReader
+from PyPDF2.errors import PdfReadError
 from flask import Flask, render_template, request, Response
 from werkzeug.utils import secure_filename
 
 
 app = Flask(__name__)
 
-# Create uploads folder
-UPLOAD_FOLDER = "uploads"
+# Get the project folder location
+BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
+# Database and upload folder paths
+DATABASE_PATH = os.path.join(BASE_DIR, "resumes.db")
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
+
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
+# Limit uploaded files to 10 MB
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
 
 # Create database and table
 def init_db():
 
-    conn = sqlite3.connect("resumes.db")
+    conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -83,140 +93,228 @@ def home():
 
     if request.method == "POST":
 
-        resume = request.files["resume"]
-        job_description = request.form["job_description"]
-        candidate_name = request.form["candidate_name"].strip()
+        candidate_name = request.form.get(
+            "candidate_name", ""
+        ).strip()
 
-        if resume and resume.filename.lower().endswith(".pdf"):
+        job_description = request.form.get(
+            "job_description", ""
+        ).strip()
+
+        resume = request.files.get("resume")
+
+        # Validate candidate name
+        if not candidate_name:
+            message = "Please enter the candidate name."
+
+        # Validate job description
+        elif not job_description:
+            message = "Please enter a job description."
+
+        # Validate uploaded file
+        elif not resume or not resume.filename:
+            message = "Please upload a PDF resume."
+
+        else:
 
             filename = secure_filename(resume.filename)
 
-            file_path = os.path.join(
-                app.config["UPLOAD_FOLDER"],
-                filename
-            )
-
-            resume.save(file_path)
-
-            # Extract text from PDF
-            reader = PdfReader(file_path)
-
-            for page in reader.pages:
-                resume_text += page.extract_text() or ""
-
-            # Convert text to lowercase
-            resume_lower = resume_text.lower()
-            job_lower = job_description.lower()
-
-            # Extract email address
-            email_match = re.search(
-                r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}',
-                resume_text
-            )
-
-            candidate_email = (
-                email_match.group() if email_match else "Not found"
-            )
-
-            # Extract phone number
-            phone_match = re.search(
-                r'(?<!\w)(?:\+\d{1,3}[\s.-]?)?(?:\d[\s.-]?){10}(?!\w)',
-                resume_text
-            )
-
-            candidate_phone = (
-                phone_match.group().strip()
-                if phone_match else "Not found"
-            )
-
-            # Find required skills in job description
-            required_skills = [
-                skill for skill in skills
-                if re.search(
-                    r"(?<!\w)" + re.escape(skill) + r"(?!\w)",
-                    job_lower
-                )
-            ]
-
-            # Find skills present in resume
-            matched_skills = [
-                skill for skill in required_skills
-                if re.search(
-                    r"(?<!\w)" + re.escape(skill) + r"(?!\w)",
-                    resume_lower
-                )
-            ]
-
-            # Find skills missing from resume
-            missing_skills = [
-                skill for skill in required_skills
-                if skill not in matched_skills
-            ]
-
-            # Calculate matching percentage
-            if required_skills:
-
-                match_percentage = round(
-                    (len(matched_skills) / len(required_skills)) * 100,
-                    2
-                )
-
-                # Connect to database
-                conn = sqlite3.connect("resumes.db")
-                cursor = conn.cursor()
-
-                # Check for an existing candidate and resume
-                cursor.execute("""
-                    SELECT id FROM screening_results
-                    WHERE LOWER(candidate_name) = LOWER(?)
-                    AND resume_filename = ?
-                """, (candidate_name, filename))
-
-                existing_record = cursor.fetchone()
-
-                if existing_record:
-
-                    message = (
-                        "This candidate's resume has already been screened."
-                    )
-
-                else:
-
-                    # Save candidate details in database
-                    cursor.execute("""
-                        INSERT INTO screening_results (
-                            candidate_name,
-                            resume_filename,
-                            job_description,
-                            match_percentage,
-                            matched_skills,
-                            missing_skills,
-                            candidate_email,
-                            candidate_phone
-                        )
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                    """, (
-                        candidate_name,
-                        filename,
-                        job_description,
-                        match_percentage,
-                        ", ".join(matched_skills),
-                        ", ".join(missing_skills),
-                        candidate_email,
-                        candidate_phone
-                    ))
-
-                    conn.commit()
-
-                    message = "Resume screened successfully!"
-
-                conn.close()
+            # Check file extension
+            if not filename.lower().endswith(".pdf"):
+                message = "Only PDF files are allowed."
 
             else:
-                message = "No recognized skills found in the job description."
 
-        else:
-            message = "Please upload a PDF resume."
+                try:
+
+                    # Read uploaded file into memory
+                    file_bytes = resume.read()
+
+                    # Check whether the file is empty
+                    if not file_bytes:
+                        message = "The uploaded file is empty."
+
+                    # Check PDF file signature
+                    elif not file_bytes.startswith(b"%PDF-"):
+                        message = "The uploaded file is not a valid PDF."
+
+                    else:
+
+                        # Extract text from PDF
+                        reader = PdfReader(io.BytesIO(file_bytes))
+
+                        # Check encrypted PDF
+                        if reader.is_encrypted:
+                            message = (
+                                "Password-protected PDFs are not supported."
+                            )
+
+                        else:
+
+                            for page in reader.pages:
+                                resume_text += page.extract_text() or ""
+
+                            # Check whether the PDF contains readable text
+                            if not resume_text.strip():
+                                message = (
+                                    "No readable text found in the PDF. "
+                                    "Please upload a text-based PDF."
+                                )
+
+                            else:
+
+                                # Convert text to lowercase
+                                resume_lower = resume_text.lower()
+                                job_lower = job_description.lower()
+
+                                # Extract email address
+                                email_match = re.search(
+                                    r'[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}',
+                                    resume_text
+                                )
+
+                                candidate_email = (
+                                    email_match.group()
+                                    if email_match else "Not found"
+                                )
+
+                                # Extract phone number
+                                phone_match = re.search(
+                                    r'(?<!\w)(?:\+\d{1,3}[\s.-]?)?'
+                                    r'(?:\d[\s.-]?){10}(?!\w)',
+                                    resume_text
+                                )
+
+                                candidate_phone = (
+                                    phone_match.group().strip()
+                                    if phone_match else "Not found"
+                                )
+
+                                # Find required skills in job description
+                                required_skills = [
+                                    skill for skill in skills
+                                    if re.search(
+                                        r"(?<!\w)" +
+                                        re.escape(skill) +
+                                        r"(?!\w)",
+                                        job_lower
+                                    )
+                                ]
+
+                                # Find skills present in resume
+                                matched_skills = [
+                                    skill for skill in required_skills
+                                    if re.search(
+                                        r"(?<!\w)" +
+                                        re.escape(skill) +
+                                        r"(?!\w)",
+                                        resume_lower
+                                    )
+                                ]
+
+                                # Find missing skills
+                                missing_skills = [
+                                    skill for skill in required_skills
+                                    if skill not in matched_skills
+                                ]
+
+                                # Calculate matching percentage
+                                if not required_skills:
+
+                                    message = (
+                                        "No recognized skills found "
+                                        "in the job description."
+                                    )
+
+                                else:
+
+                                    match_percentage = round(
+                                        (
+                                            len(matched_skills) /
+                                            len(required_skills)
+                                        ) * 100,
+                                        2
+                                    )
+
+                                    # Connect to database
+                                    conn = sqlite3.connect(DATABASE_PATH)
+                                    cursor = conn.cursor()
+
+                                    # Check for duplicate candidate and filename
+                                    cursor.execute("""
+                                        SELECT id FROM screening_results
+                                        WHERE LOWER(candidate_name) = LOWER(?)
+                                        AND resume_filename = ?
+                                    """, (candidate_name, filename))
+
+                                    existing_record = cursor.fetchone()
+
+                                    if existing_record:
+
+                                        message = (
+                                            "This candidate's resume "
+                                            "has already been screened."
+                                        )
+
+                                    else:
+
+                                        # Generate a unique stored filename
+                                        stored_filename = (
+                                            uuid.uuid4().hex + "_" + filename
+                                        )
+
+                                        file_path = os.path.join(
+                                            app.config["UPLOAD_FOLDER"],
+                                            stored_filename
+                                        )
+
+                                        # Save uploaded PDF
+                                        with open(file_path, "wb") as file:
+                                            file.write(file_bytes)
+
+                                        # Save candidate details in database
+                                        cursor.execute("""
+                                            INSERT INTO screening_results (
+                                                candidate_name,
+                                                resume_filename,
+                                                job_description,
+                                                match_percentage,
+                                                matched_skills,
+                                                missing_skills,
+                                                candidate_email,
+                                                candidate_phone
+                                            )
+                                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                                        """, (
+                                            candidate_name,
+                                            filename,
+                                            job_description,
+                                            match_percentage,
+                                            ", ".join(matched_skills),
+                                            ", ".join(missing_skills),
+                                            candidate_email,
+                                            candidate_phone
+                                        ))
+
+                                        conn.commit()
+
+                                        message = (
+                                            "Resume screened successfully!"
+                                        )
+
+                                    conn.close()
+
+                except PdfReadError:
+                    message = (
+                        "Unable to read this PDF. "
+                        "Please upload a valid PDF resume."
+                    )
+
+                except (ValueError, OSError):
+                    message = (
+                        "There was a problem processing the file. "
+                        "Please try another PDF."
+                    )
 
     return render_template(
         "index.html",
@@ -228,12 +326,13 @@ def home():
         candidate_email=candidate_email,
         candidate_phone=candidate_phone
     )
-    
+
+
 # ATS Dashboard
 @app.route("/dashboard")
 def dashboard():
 
-    conn = sqlite3.connect("resumes.db")
+    conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
 
     # Get candidate statistics
@@ -245,7 +344,7 @@ def dashboard():
 
     total, average, highest = cursor.fetchone()
 
-    # Get top 5 candidates
+    # Get top five candidates
     cursor.execute("""
         SELECT candidate_name, match_percentage,
                candidate_email
@@ -266,11 +365,12 @@ def dashboard():
         top_candidates=top_candidates
     )
 
+
 # Download candidate report as CSV
 @app.route("/export")
 def export_candidates():
 
-    conn = sqlite3.connect("resumes.db")
+    conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -321,7 +421,7 @@ def export_candidates():
 @app.route("/candidates")
 def view_candidates():
 
-    conn = sqlite3.connect("resumes.db")
+    conn = sqlite3.connect(DATABASE_PATH)
     cursor = conn.cursor()
 
     cursor.execute("""
@@ -343,8 +443,20 @@ def view_candidates():
     )
 
 
+# Handle files larger than the allowed size
+@app.errorhandler(413)
+def file_too_large(error):
+
+    return (
+        "File too large. Please upload a PDF smaller than 10 MB.",
+        413
+    )
+
+
 # Start the application
 if __name__ == "__main__":
 
     init_db()
+
+    # Debug mode is intended for local development only
     app.run(debug=True)
