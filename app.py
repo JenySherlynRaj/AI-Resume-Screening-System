@@ -1,10 +1,12 @@
-
+import csv
+import io
+from flask import Response
 import sqlite3
 import os
 import re
 
 from PyPDF2 import PdfReader
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, Response
 from werkzeug.utils import secure_filename
 
 
@@ -262,6 +264,56 @@ def dashboard():
         average=average,
         highest=highest,
         top_candidates=top_candidates
+    )
+
+# Download candidate report as CSV
+@app.route("/export")
+def export_candidates():
+
+    conn = sqlite3.connect("resumes.db")
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        SELECT candidate_name,
+               candidate_email,
+               candidate_phone,
+               resume_filename,
+               match_percentage,
+               matched_skills,
+               missing_skills,
+               created_at
+        FROM screening_results
+        ORDER BY match_percentage DESC
+    """)
+
+    candidates = cursor.fetchall()
+    conn.close()
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+
+    # Add column headings
+    writer.writerow([
+        "Candidate Name",
+        "Email",
+        "Phone",
+        "Resume Filename",
+        "Match Percentage",
+        "Matched Skills",
+        "Missing Skills",
+        "Date"
+    ])
+
+    # Add candidate records
+    writer.writerows(candidates)
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition":
+            "attachment; filename=candidate_report.csv"
+        }
     )
 
 
